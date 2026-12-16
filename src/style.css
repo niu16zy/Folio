@@ -766,3 +766,25 @@ textarea {
 .intake input[type='checkbox'] {
   width: auto;
 }
+.usage {
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+  max-height: 14rem;
+  overflow: auto;
+}
+.usage summary {
+  line-height: 1.6;
+}
+@media (max-width: 650px) {
+  .intake input:not([type='checkbox']) {
+    width: 100%;
+    min-width: 0;
+  }
+  .intake button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .usage {
+    font-size: 12px;
+  }
+}

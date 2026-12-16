@@ -1,9 +1,13 @@
 {
   "name": "folio-deckcraft",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "check": "npm run typecheck && npm test && npm run build && npm run validate && npm run audit:release",
+    "typecheck": "tsc --noEmit",
+    "audit:release": "node scripts/audit.mjs",
+    "bench": "tsx scripts/bench.ts",
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "test": "tsx --test tests/*.test.ts",

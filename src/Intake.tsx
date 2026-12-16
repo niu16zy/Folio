@@ -1,3 +1,4 @@
+import type { Usage, Report } from './usage'
 import { useState, useRef, useEffect } from 'react'
 import { z } from 'zod'
 import type { Brief, Slide } from './domain'
@@ -113,6 +114,7 @@ export async function readScreenshot(
   anna: Anna,
   model: string,
   picture: Picture,
+  report?: (r: Report) => void,
 ) {
   const r = await anna.llm.complete({
     systemPrompt:
@@ -134,18 +136,21 @@ export async function readScreenshot(
       },
     ],
   })
+  report?.(r)
   stopCheck(r.stopReason)
   const text = r.content?.text?.trim()
   if (!text) throw Error('未识别出文字，请手动输入。')
   return text
 }
 export function Screenshot({
+  usage,
   anna,
   model,
   online,
   append,
 }: {
   anna: Anna | null
+  usage: Usage
   model?: string
   online: boolean
   append: (s: string) => void
@@ -192,7 +197,15 @@ export function Screenshot({
                 onClick={() =>
                   run(async () => {
                     setDraft('')
-                    setDraft(await readScreenshot(anna, model, image))
+                    setDraft(
+                      await usage.measure(
+                        '截图识别',
+                        model,
+                        true,
+                        image.data.length,
+                        (record) => readScreenshot(anna, model, image, record),
+                      ),
+                    )
                   })
                 }
               >

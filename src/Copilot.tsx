@@ -1,3 +1,4 @@
+import type { Usage } from './usage'
 import { useState, useRef } from 'react'
 import { z } from 'zod'
 import { change, type Selection } from './editor'
@@ -117,12 +118,14 @@ export async function propose(
   }
 }
 export function Copilot({
+  usage,
   agent,
   deck,
   id,
   disabled,
   apply,
 }: Selection & {
+  usage: Usage
   agent: Agent
   disabled: boolean
   apply: (next: Selection) => void
@@ -160,7 +163,15 @@ export function Copilot({
           set(undefined)
           warn(false)
           try {
-            set(await propose(agent, { deck, id }, instruction))
+            set(
+              await usage.measure(
+                '批量提案',
+                'Anna Agent',
+                true,
+                instruction.length,
+                () => propose(agent, { deck, id }, instruction),
+              ),
+            )
           } catch {
             warn(true)
           } finally {

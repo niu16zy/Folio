@@ -20,7 +20,13 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { AnnaAppRuntime } from '@anna-ai/app-runtime'
+import {
+  Usage,
+  totals,
+  downloadUsage,
+  type Timing,
+  type Receipt,
+} from './usage'
 import { Canvas } from './Canvas'
 import {
   briefSchema,
@@ -42,7 +48,6 @@ import {
   createEngine,
   type Model,
   type Anna,
-  type Receipt,
 } from './generation'
 
 const sample = sampleDeck()
@@ -114,6 +119,21 @@ export default function App() {
   const [mode, setMode] = useState<'anna' | 'fixture'>('fixture')
   const modeChosen = useRef(false)
   const [receipts, setReceipts] = useState<Receipt[]>([])
+  const [inFlight, setInFlight] = useState(false)
+  const [usage] = useState(
+    () => new Usage((r) => setReceipts((all) => [...all, r]), setInFlight),
+  )
+  const { confirmed, unknown } = totals(receipts)
+  const [timings, setTimings] = useState<Timing[]>([])
+  const reviewStart = useRef(0)
+  function timed(phase: string, start: number) {
+    const entry = {
+      phase,
+      ms: Math.round(performance.now() - start),
+      time: new Date().toISOString(),
+    }
+    setTimings((all) => [...all, entry])
+  }
   const isHosted = window.parent !== window
   useEffect(() => {
     if (!isHosted) return
@@ -121,6 +141,7 @@ export default function App() {
     setHost('正在连接 Anna')
     void (async () => {
       try {
+        const { AnnaAppRuntime } = await import('@anna-ai/app-runtime')
         const a = await AnnaAppRuntime.connect()
         if (!mounted) return
         setAnna(a)
@@ -130,8 +151,10 @@ export default function App() {
           mounted &&
           typeof remaining === 'number' &&
           Number.isFinite(remaining)
-        )
+        ) {
+          usage.balance = remaining
           setBalance(remaining)
+        }
         const choices = eligibleModels(catalog.models)
         const found =
           choices.find((m) => m.modelName === 'qwen3.8-flash') ??
@@ -243,7 +266,7 @@ export default function App() {
     return createEngine(
       kind === 'anna' ? anna : null,
       kind === 'anna' ? model : '本地演练',
-      (r) => setReceipts((all) => [...all, r]),
+      usage,
     )
   }
   async function plan(e: React.FormEvent) {
@@ -258,6 +281,7 @@ export default function App() {
       return
     }
     if (!begin()) return
+    const started = performance.now()
     setBusy('正在生成大纲')
     try {
       setOutline(rows(await engine(mode).outline(result.data)))
@@ -265,6 +289,8 @@ export default function App() {
       setError(message(e) + ' 已准备可编辑的大纲骨架。')
       setOutline(rows(skeleton(brief)))
     } finally {
+      timed('大纲等待', started)
+      reviewStart.current = performance.now()
       view('outline')
       end()
     }
@@ -283,6 +309,8 @@ export default function App() {
     if (!begin()) return
 
     try {
+      const started = performance.now()
+      let completed = 0
       const ai = engine(d.mode)
       for (const id of ids) {
         const base = current.current
@@ -318,6 +346,19 @@ export default function App() {
             setProgress('已接收 ' + n + ' 字符'),
           )
           apply({ ...body, status: 'ready', error: undefined })
+          if (
+            current.current?.slides.some(
+              (p) =>
+                p.id === id &&
+                p.revision === s.revision + 1 &&
+                p.status === 'ready',
+            )
+          ) {
+            completed++
+            if (completed === 1) timed('首张完成', started)
+            if (completed === ids.length)
+              timed('本批完成（' + completed + ' 页）', started)
+          }
         } catch (e) {
           apply({ status: 'failed', error: message(e) })
           // A failing host may be offline or out of credit. Leave the queue for an explicit retry.
@@ -336,6 +377,7 @@ export default function App() {
     if (lock.current) return
     try {
       const d = makeDeck({ ...brief, count: outline.length }, outline, mode)
+      if (reviewStart.current) timed('人工确认大纲', reviewStart.current)
       open(d)
       void generate(
         d,
@@ -347,9 +389,11 @@ export default function App() {
   }
   async function exportFile() {
     if (!deck || !begin()) return
+    const started = performance.now()
     setBusy('正在导出')
     try {
       await (await import('./export')).downloadDeck(deck)
+      timed('导出 PPTX', started)
     } catch (e) {
       setError('导出失败。' + message(e))
     } finally {
@@ -406,6 +450,32 @@ export default function App() {
         </span>
       </header>
       <main>
+        {(receipts.length > 0 || inFlight || timings.length > 0) && (
+          <details className="usage">
+            <summary>
+              会话用量 · 已确认 {Number(confirmed.toFixed(6))} CU
+              {unknown > 0 ? ' · ' + unknown + ' 笔待核对' : ''}
+              {inFlight ? ' · 1 笔在途，费用未知' : ''}
+            </summary>
+            <p>仅统计本窗口收到的回执。金额缺失时请以 Anna 账单为准。</p>
+            <button onClick={() => downloadUsage(receipts, balance, timings)}>
+              下载用量记录
+            </button>
+            <p>
+              {timings
+                .slice(-6)
+                .map((t) => t.phase + ' ' + (t.ms / 1000).toFixed(2) + ' 秒')
+                .join(' · ')}
+            </p>
+            {receipts.map((r, i) => (
+              <p key={i}>
+                {i + 1}. {r.action} · {r.model} · {(r.ms / 1000).toFixed(1)} 秒
+                · {r.ok ? '完成' : '未完成'} ·{' '}
+                {r.cu === null ? '费用待核对' : r.cu + ' CU'}
+              </p>
+            ))}
+          </details>
+        )}
         <Handoff
           anna={anna}
           enabled={screen === 'home' && !busy && !dirty}
@@ -552,6 +622,7 @@ export default function App() {
                 </p>
               )}
               <Screenshot
+                usage={usage}
                 anna={anna}
                 model={
                   mode === 'anna'
@@ -968,6 +1039,7 @@ export default function App() {
             )}
             {anna?.agent && deck.mode === 'anna' && (
               <Copilot
+                usage={usage}
                 agent={anna.agent}
                 deck={deck}
                 id={slide.id}
@@ -1132,19 +1204,6 @@ export default function App() {
                 </div>
               </aside>
             </div>
-            {receipts.length > 0 && (
-              <details className="usage">
-                <summary>本次会话生成记录（{receipts.length} 次）</summary>
-                {receipts.map((r, i) => (
-                  <p key={i}>
-                    {r.action} · {r.model} · {(r.ms / 1000).toFixed(1)} 秒 ·{' '}
-                    {r.cu === null
-                      ? '费用待核对'
-                      : Number(r.cu.toFixed(4)) + ' CU'}
-                  </p>
-                ))}
-              </details>
-            )}
           </section>
         )}
       </main>

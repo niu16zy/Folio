@@ -5,3 +5,10 @@ playwright-report/
 .anna/
 .env*
 *.local
+*.pem
+*.key
+*.pfx
+.npmrc
+credentials*.json
+*.log
+reports/

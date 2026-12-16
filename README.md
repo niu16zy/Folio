@@ -21,15 +21,29 @@ npm run dev
 ```
 
 ```sh
-npm test
+npm run check
+npm run bench
+```
+
+可选的浏览器联调需另行启动，本次未运行。
+
+```sh
 npm run test:e2e
-npm run build
-npm run validate
 npx anna-app doctor
 npx anna-app dev --no-llm
 ```
 
 浏览器测试默认使用已安装的 Edge，可将 `FOLIO_BROWSER_CHANNEL` 设为 Playwright 支持且本机已安装的 Chromium 渠道。测试从本机启动 Vite，模拟 Anna 的握手、调用与流响应。只有在 staging 选择 Anna AI 并发起生成时才运行真实模型。
+
+## 模块四候选版 0.4.0
+
+应用名 Folio，slug 为 `deckcraft`，开发者 `@niu-dev`，Anna staging App ID 为 371。候选版安装与审核状态请以控制台为准。评审可先打开示例，编辑第 4 页柱状图后导出 PPTX，再从「新建简报」体验 Anna AI。
+
+使用 Node 22.24.0 和 npm 在干净检出目录执行 `npm ci --no-audit --no-fund`、`npm run check`、`npm run bench`。默认流程不操作浏览器、不访问付费接口。前者检查类型、运行测试、构建、校验清单并扫描跟踪文件和构建包的常见凭据特征。后者用 jsdom 测量免费示例和模拟生成。结果在 reports/release.json 和 reports/bench.json。SHA-256 覆盖两个元数据文件（统一 LF）和按相对路径排序的 bundle 文件清单。跨系统比较时需核对具体文件。
+
+会话用量可以下载为 JSON。仅保存本窗口计费回执、请求类别、模型、耗时和规模，不包含用户素材。inputSize 指笔记节选或指令字符数，截图为 data URL 字符数。确认余额为连接时快照，未回传金额的请求需按 Anna 账单核对。详情见 [候选验收清单](evidence/M4.md)。
+
+仓库尚未指定开源许可。第三方依赖遵循各自许可证，未打包系统字体。优先测试 Windows Edge / Chrome 和桌面版 PowerPoint。
 
 ## 模块三开发稿
 

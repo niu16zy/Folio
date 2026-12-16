@@ -1,3 +1,4 @@
+import { Usage, type Receipt } from './usage'
 import { z } from 'zod'
 import {
   inputExcerpt,
@@ -110,8 +111,10 @@ export async function readBody(
       const step = await deadline(iter.next(), 120000)
       if (step.done) throw Error('连接结束，未收到完成帧。请先核对用量。')
       const frame = step.value
-      if (frame.event === 'error')
+      if (frame.event === 'error') {
+        finish(frame)
         throw Error(frame.message || '平台生成失败。')
+      }
       if (frame.event === 'model_token') {
         text += frame.text ?? ''
         if (text.length > 32000) throw Error('单页输出过长。')
@@ -134,13 +137,6 @@ export async function readBody(
     await iter.return?.()
   }
 }
-export type Receipt = {
-  action: string
-  model: string
-  ms: number
-  cu: number | null
-  time: string
-}
 type Meter = (r: Receipt) => void
 function request(
   model: string,
@@ -161,30 +157,22 @@ function request(
   }
 }
 export type Engine = ReturnType<typeof createEngine>
-export function createEngine(anna: Anna | null, model: string, meter: Meter) {
-  async function measured<T>(
+export function createEngine(
+  anna: Anna | null,
+  model: string,
+  meter: Meter | Usage,
+) {
+  const usage = meter instanceof Usage ? meter : new Usage(meter)
+  function measured<T>(
     action: string,
-    call: (record: (result: Result) => void) => Promise<T>,
+    inputSize: number,
+    call: (record: (r: Result) => void) => Promise<T>,
   ) {
-    const start = Date.now()
-    let reported: Result | undefined
-    try {
-      return await call((r) => {
-        reported = r
-      })
-    } finally {
-      meter({
-        action,
-        model: reported?.model ?? model,
-        ms: Date.now() - start,
-        cu: anna ? (reported?._meta?.quotaConsumed ?? null) : 0,
-        time: new Date().toISOString(),
-      })
-    }
+    return usage.measure(action, model, !!anna, inputSize, call)
   }
   return {
     outline(b: Brief) {
-      return measured('大纲', async (record) => {
+      return measured('大纲', inputExcerpt(b.source).length, async (record) => {
         if (!anna) return skeleton(b)
         const r = await deadline(
           anna.llm.complete(
@@ -206,7 +194,7 @@ export function createEngine(anna: Anna | null, model: string, meter: Meter) {
     },
     rewrite(s: Slide, instruction: string) {
       if (!instruction.trim()) throw Error('请先输入改稿要求')
-      return measured('改写 · ' + s.title, async (record) => {
+      return measured('单页改写', instruction.length, async (record) => {
         if (!anna)
           return {
             title: s.title,
@@ -244,7 +232,7 @@ export function createEngine(anna: Anna | null, model: string, meter: Meter) {
       })
     },
     body(b: Brief, s: Slide, progress: (n: number) => void) {
-      return measured(s.title, async (record) => {
+      return measured('正文', inputExcerpt(b.source).length, async (record) => {
         if (!anna) {
           const result = JSON.stringify({
             bullets: ['points', 'columns', 'closing'].includes(s.layout)
