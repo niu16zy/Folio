@@ -41,7 +41,11 @@ function drafts(hosted: boolean) {
   }
   return items
 }
-export function useProjects(hosted: boolean, api?: StorageAPI) {
+export function useProjects(
+  hosted: boolean,
+  api?: StorageAPI,
+  files?: import('./assets').Files,
+) {
   const [local, setLocal] = useState(() => drafts(hosted))
   const [remote, setRemote] = useState<ProjectInfo[]>([])
   const [problem, setProblem] = useState('')
@@ -126,7 +130,8 @@ export function useProjects(hosted: boolean, api?: StorageAPI) {
       return
     }
     const writer =
-      queues.current.get(deck.id) ?? new SaveQueue(api, version.current, record)
+      queues.current.get(deck.id) ??
+      new SaveQueue(api, version.current, record, files)
     queues.current.set(deck.id, writer)
     writer.enqueue(deck)
   }
@@ -145,7 +150,7 @@ export function useProjects(hosted: boolean, api?: StorageAPI) {
   }
   async function retrieve(id: string) {
     if (!api) throw Error('请等待 Anna 连接后重试')
-    return readProject(api, id)
+    return readProject(api, id, files)
   }
   return {
     start,

@@ -28,6 +28,15 @@ export function Canvas({
           width: e.w / 12.8 + '%',
           height: e.h / 7.2 + '%',
         }
+        if (e.kind === 'picture')
+          return (
+            <img
+              key={i}
+              alt=""
+              style={{ ...style, position: 'absolute' }}
+              src={e.data}
+            />
+          )
         if (e.kind === 'text')
           return (
             <div

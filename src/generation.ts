@@ -8,8 +8,10 @@ import {
   type Slide,
 } from './domain'
 
-type Request = {
-  messages: { role: 'user'; content: { type: 'text'; text: string } }[]
+type TextBlock = { type: 'text'; text: string }
+type ImageBlock = { type: 'image'; mimeType: 'image/jpeg'; data: string }
+type Request<C = TextBlock> = {
+  messages: { role: 'user'; content: C }[]
   systemPrompt: string
   thinking: false
   maxTokens: number
@@ -27,15 +29,22 @@ export type Model = {
   modelName: string
   displayName?: string
   pricing?: { inputCU?: number; outputCU?: number; costMultiplier?: number }
-  capabilities?: { maxOutputTokens?: number }
+  capabilities?: { supportsVision?: boolean; maxOutputTokens?: number }
 }
 export type Anna = {
+  files?: import('./assets').Files
+  share?: import('./Share').ShareAPI
+  agent?: import('./Copilot').Agent
+  entryPayload?: unknown
+  on?(event: 'entry_payload', listener: (payload: unknown) => void): () => void
   storage?: import('./projects').StorageAPI
   llm: {
     catalog(req: {
       serviceType: 'text'
     }): Promise<{ models: Model[]; quota?: { remainingCU?: number | null } }>
-    complete(req: Request): Promise<Result>
+    complete(
+      req: Request<TextBlock | (TextBlock | ImageBlock)[]>,
+    ): Promise<Result>
     stream(req: Request): AsyncIterable<Frame>
   }
 }

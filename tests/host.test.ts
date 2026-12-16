@@ -43,7 +43,21 @@ test('M2-03/04/09 Node mock host: delayed stream, deletion, save and reopen from
   const titles: string[] = []
   const saved = new Map<string, Deck>()
   let version = 0
+  const entry = {
+    requestId: 'one',
+    topic: '聊天主题',
+    summary: '短摘要',
+    audience: '运营',
+    goal: '复盘',
+  }
+  let deliver!: (v: unknown) => void
   const host: Anna = {
+    entryPayload: entry,
+    on(event, fn) {
+      assert.equal(event, 'entry_payload')
+      deliver = fn
+      return () => {}
+    },
     storage: {
       async get({ key }) {
         return {
@@ -54,6 +68,7 @@ test('M2-03/04/09 Node mock host: delayed stream, deletion, save and reopen from
       },
       async set({ key, value, if_match }) {
         if (saved.has(key)) assert.equal(if_match, String(version))
+        assert.ok('slides' in value)
         saved.set(key, structuredClone(value))
         return { etag: String(++version) }
       },
@@ -95,7 +110,16 @@ test('M2-03/04/09 Node mock host: delayed stream, deletion, save and reopen from
     fireEvent.click(screen.getByRole('button', { name }))
   render(createElement(App))
   await screen.findByText(/余额偏低/)
-  click('新建简报')
+  await screen.findByText(/来自 Anna/)
+  act(() => deliver(entry))
+  click('导入新简报')
+  assert.ok(screen.getByDisplayValue('短摘要'))
+  assert.equal(screen.queryByText(/来自 Anna/), null)
+  act(() => deliver({ ...entry, requestId: 'two', topic: '第二次接力' }))
+  assert.ok(screen.getByText(/第二次接力/))
+  assert.equal(screen.queryByText('导入新简报'), null)
+  assert.ok(screen.getByDisplayValue('聊天主题'))
+  click('忽略这条')
   click('填入试点素材')
   click('生成大纲')
   await screen.findByText('确认大纲')

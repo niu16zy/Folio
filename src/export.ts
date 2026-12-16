@@ -24,7 +24,9 @@ export function presentation(deck: Deck) {
       deck.theme,
     )) {
       const box = { x: e.x / 96, y: e.y / 96, w: e.w / 96, h: e.h / 96 }
-      if (e.kind === 'text') {
+      if (e.kind === 'picture') {
+        page.addImage({ ...box, data: e.data })
+      } else if (e.kind === 'text') {
         page.addText(e.value, {
           ...box,
           margin: 0,

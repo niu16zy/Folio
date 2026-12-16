@@ -8,6 +8,13 @@ export const palette = {
 }
 export const themes = {
   paper: palette,
+  berry: {
+    paper: '#FFF5F4',
+    ink: '#46233D',
+    orange: '#AE3054',
+    mint: '#DEC0D1',
+    line: '#EDCED4',
+  },
   night: {
     paper: '#15263B',
     ink: '#F4F6FC',
@@ -31,7 +38,11 @@ type Text = Region & {
   bold?: boolean
 }
 type Chart = Region & { kind: 'chart'; data: NonNullable<Slide['chart']> }
-export type Element = Shape | Text | Chart
+export type Element =
+  | Shape
+  | Text
+  | Chart
+  | (Region & { kind: 'picture'; data: string })
 export function scene(
   slide: Slide,
   page: number,
@@ -99,7 +110,38 @@ export function scene(
       true,
     )
     text(66, 249, 1148, 64, slide.claim, 28)
-    if (slide.layout === 'chart' && slide.chart) {
+    if (slide.layout === 'metric') {
+      const value = slide.metric || '待确认'
+      const units = Array.from(value).reduce(
+        (n, c) => n + (/[ -~]/.test(c) ? 0.68 : 1.05),
+        0,
+      )
+      text(
+        66,
+        331,
+        1148,
+        173,
+        value,
+        Math.min(132, Math.floor(1120 / units)),
+        orange,
+        true,
+      )
+      text(66, 518, 1148, 108, slide.bullets.join(' · '), 26)
+    } else if (slide.layout === 'picture' && slide.picture) {
+      const { width, height, data } = slide.picture
+      const scale = Math.min(580 / width, 300 / height)
+      const w = width * scale,
+        h = height * scale
+      elements.push({
+        kind: 'picture',
+        data,
+        x: 356 - w / 2,
+        y: 478 - h / 2,
+        w,
+        h,
+      })
+      text(690, 333, 524, 296, slide.bullets.join(' · '), 30)
+    } else if (slide.layout === 'chart' && slide.chart) {
       elements.push({
         kind: 'chart',
         x: 96,
@@ -108,7 +150,8 @@ export function scene(
         h: 256,
         data: slide.chart,
       })
-      text(66, 597, 1148, 40, '来源 · ' + slide.chart.source, 20)
+      if (slide.chart.source)
+        text(66, 597, 1148, 40, '来源 · ' + slide.chart.source, 20)
     } else if (slide.layout === 'columns') {
       const midpoint = Math.ceil(slide.bullets.length / 2)
       rect(638, 336, 2, 258, line)

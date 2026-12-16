@@ -1,3 +1,4 @@
+import { preparePicture } from './Intake'
 import { useState } from 'react'
 import { layouts, chartSchema, type Slide } from './domain'
 
@@ -36,6 +37,8 @@ export function Inspector({
   onSave: (patch: Partial<Slide>) => void
   onDirty: (value: boolean) => void
 }) {
+  const [picture, setPicture] = useState(slide.picture)
+  const [reading, setReading] = useState(false)
   const [layout, setLayout] = useState(slide.layout)
   const [error, setError] = useState('')
   return (
@@ -46,12 +49,22 @@ export function Inspector({
         e.preventDefault()
         const data = new FormData(e.currentTarget)
         try {
+          if (reading) return
+          if (layout === 'picture' && !picture) {
+            setError('请先选择图片')
+            return
+          }
           const chart = layout === 'chart' ? chartFromForm(data) : slide.chart
           const bullets = String(data.get('bullets'))
             .split('\n')
             .map((x) => x.trim())
             .filter(Boolean)
           onSave({
+            picture: layout === 'picture' ? picture : undefined,
+            metric:
+              layout === 'metric'
+                ? String(data.get('metric')).trim()
+                : slide.metric,
             layout,
             title: String(data.get('title')).trim(),
             claim: String(data.get('claim')),
@@ -108,6 +121,50 @@ export function Inspector({
           defaultValue={slide.bullets.join('\n')}
         />
       </label>
+      <label
+        hidden={layout !== 'metric'}
+        style={layout !== 'metric' ? { display: 'none' } : {}}
+      >
+        关键数字（含单位）
+        <input
+          name="metric"
+          maxLength={32}
+          required={layout === 'metric'}
+          disabled={layout !== 'metric'}
+          defaultValue={slide.metric}
+        />
+      </label>
+      {layout === 'picture' && (
+        <label>
+          配图 · PNG/JPEG，最多 6 MiB
+          <input
+            type="file"
+            accept="image/png,image/jpeg"
+            disabled={reading}
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              if (!file) return
+              setReading(true)
+              setError('')
+              try {
+                setPicture(await preparePicture(file))
+              } catch (e) {
+                setError((e as Error).message)
+              } finally {
+                setReading(false)
+              }
+            }}
+          />
+          {picture && (
+            <img
+              style={{ maxHeight: 120, objectFit: 'contain', width: '100%' }}
+              alt="当前配图"
+              src={picture.data}
+            />
+          )}
+          <small>较大工程需下载快照留存。</small>
+        </label>
+      )}
       <fieldset hidden={layout !== 'chart'} disabled={layout !== 'chart'}>
         <legend>图表数据</legend>
         {Array.from({ length: 8 }, (_, i) => (
@@ -148,10 +205,14 @@ export function Inspector({
         />
       </label>
       {error && <small role="alert">{error}</small>}
-      <button className="primary">应用编辑</button>
+      <button className="primary" disabled={reading}>
+        应用编辑
+      </button>
       <button
         type="reset"
+        disabled={reading}
         onClick={() => {
+          setPicture(slide.picture)
           setLayout(slide.layout)
           setError('')
           onDirty(false)

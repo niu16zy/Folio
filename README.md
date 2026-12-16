@@ -31,6 +31,10 @@ npx anna-app dev --no-llm
 
 浏览器测试默认使用已安装的 Edge，可将 `FOLIO_BROWSER_CHANNEL` 设为 Playwright 支持且本机已安装的 Chromium 渠道。测试从本机启动 Vite，模拟 Anna 的握手、调用与流响应。只有在 staging 选择 Anna AI 并发起生成时才运行真实模型。
 
+## 模块三开发稿
+
+0.3.0 已同步至 staging r5。支持 #deckcraft 聊天接力、截图识别草稿、批量修改提案、莓果主题、大数字和图文页、只读快照。图片通过 APS 文件保存，工程索引仍受 32 KiB 限制。公开快照包含页面上展示的内容，建议仅用虚构材料测试。真实平台验收待完成，详见 [模块三验证清单](evidence/M3.md)。
+
 ## 模块二验收
 
 [脚本结果和手动复核](evidence/M2.md) · [六页 PowerPoint 样稿](evidence/m2-six.pptx)

@@ -1,4 +1,5 @@
-import { deckSchema, type Deck } from './domain'
+import { pack, unpack, type Files, type Stored } from './assets'
+import { type Deck } from './domain'
 
 const prefix = 'folio/projects/'
 type Key = { key: string; scope: 'app' }
@@ -12,16 +13,12 @@ export type StorageAPI = {
   get(args: Key): Promise<{ exists: boolean; value: unknown; etag?: string }>
   set(
     args: Key & {
-      value: Deck
+      value: Stored
       if_match?: string
       metadata: { title: string; count: number }
     },
   ): Promise<{ etag: string }>
-  list(args: {
-    prefix: string
-    scope: 'app'
-    cursor?: string
-  }): Promise<{
+  list(args: { prefix: string; scope: 'app'; cursor?: string }): Promise<{
     items: {
       key: string
       metadata?: { title?: string; count?: number }
@@ -61,11 +58,12 @@ export async function recent(api: StorageAPI) {
 export async function readProject(
   api: StorageAPI,
   id: string,
+  files?: Files,
 ): Promise<Pending> {
   const item = await api.get(keyFor(id))
   if (!item.exists || !item.etag)
     throw Error('未能读取 Anna 项目版本，请刷新后重试。')
-  const deck = deckSchema.parse(item.value)
+  const deck = await unpack(item.value, files)
   if (deck.id !== id) throw Error('项目编号不一致')
   return { deck, etag: item.etag }
 }
@@ -79,6 +77,7 @@ export class SaveQueue {
     private api: StorageAPI,
     private etag: string | undefined,
     private notify: (status: Sync, item: Pending) => void,
+    private files?: Files,
   ) {}
   enqueue(deck: Deck) {
     this.pending = deck
@@ -103,8 +102,9 @@ export class SaveQueue {
         const key = keyFor(deck.id)
         let status: Sync = 'error'
         try {
+          const value = await pack(deck, this.files)
           if (
-            new TextEncoder().encode(JSON.stringify(deck)).byteLength > 32768
+            new TextEncoder().encode(JSON.stringify(value)).byteLength > 32768
           ) {
             this.notify('large', { deck, etag: this.etag })
             return
@@ -115,7 +115,7 @@ export class SaveQueue {
             if (old.exists) {
               if (
                 !old.etag ||
-                JSON.stringify(deckSchema.parse(old.value)) !==
+                JSON.stringify(await unpack(old.value, this.files)) !==
                   JSON.stringify(deck)
               ) {
                 status = 'conflict'
@@ -127,7 +127,7 @@ export class SaveQueue {
           if (this.stopped) return
           const result = await this.api.set({
             ...key,
-            value: deck,
+            value,
             metadata: { title: deck.brief.topic, count: deck.slides.length },
             ...(this.etag ? { if_match: this.etag } : {}),
           })

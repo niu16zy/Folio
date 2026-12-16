@@ -1,7 +1,9 @@
 {
   "schema": 4,
+  "system_prompt_addendum": "用户明确要求用 Folio 制作演示时，调用 open_app_view(app_id=371, view='main', payload={topic,audience,goal,summary,requestId})。仅传这五个字符串，每次完整填写，缺失用空串。主题必填，主题、受众各最多120字符，目标240，摘要最多2000，仅概述用户选定的材料，不传聊天记录或敏感信息。每次新请求生成唯一短 requestId，重试沿用原值。告知用户在应用内确认导入。",
   "required_executas": [],
   "ui": {
+    "host_api": { "share": true },
     "bundle": {
       "entry": "index.html"
     },
@@ -9,6 +11,7 @@
       {
         "name": "main",
         "title": "Folio",
+        "single_instance": true,
         "default": true,
         "default_size": {
           "w": 1200,
@@ -16,8 +19,6 @@
         }
       }
     ],
-    "browser_permissions": [
-      "fullscreen"
-    ]
+    "browser_permissions": ["fullscreen"]
   }
 }

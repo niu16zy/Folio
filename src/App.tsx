@@ -1,3 +1,6 @@
+import { Share } from './Share'
+import { Copilot } from './Copilot'
+import { Handoff, Screenshot } from './Intake'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   ArrowDown,
@@ -149,7 +152,7 @@ export default function App() {
       mounted = false
     }
   }, [isHosted])
-  const projects = useProjects(isHosted, anna?.storage)
+  const projects = useProjects(isHosted, anna?.storage, anna?.files)
   function commit(next: Deck) {
     current.current = next
     setDeck(next)
@@ -403,6 +406,15 @@ export default function App() {
         </span>
       </header>
       <main>
+        <Handoff
+          anna={anna}
+          enabled={screen === 'home' && !busy && !dirty}
+          accept={(b) => {
+            setBrief({ ...blank, ...b })
+            setError('')
+            view('brief')
+          }}
+        />
         {error && (
           <div role="alert" className="alert">
             {error}
@@ -539,6 +551,22 @@ export default function App() {
                   素材过长。生成仅使用前 6000 个字符，工程保留原文。
                 </p>
               )}
+              <Screenshot
+                anna={anna}
+                model={
+                  mode === 'anna'
+                    ? models.find((m) => m.capabilities?.supportsVision)
+                        ?.modelName
+                    : undefined
+                }
+                online={projects.online && balance !== 0}
+                append={(text) =>
+                  setBrief((b) => ({
+                    ...b,
+                    source: [b.source, text].filter(Boolean).join('\n'),
+                  }))
+                }
+              />
               <div className="field-row">
                 <label>
                   受众
@@ -649,11 +677,13 @@ export default function App() {
                         })
                       }
                     >
-                      {Object.entries(layouts).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v}
-                        </option>
-                      ))}
+                      {Object.entries(layouts)
+                        .filter(([key]) => !['metric', 'picture'].includes(key))
+                        .map(([k, v]) => (
+                          <option key={k} value={k}>
+                            {v}
+                          </option>
+                        ))}
                     </select>
                     <div className="tools">
                       <button
@@ -802,6 +832,7 @@ export default function App() {
                 >
                   <option value="paper">暖纸</option>
                   <option value="night">深海</option>
+                  <option value="berry">莓果</option>
                 </select>
               </label>
               <button
@@ -920,6 +951,40 @@ export default function App() {
                   应用建议
                 </button>
               </section>
+            )}
+            {anna?.share && anna.files && (
+              <Share
+                key={deck.id}
+                api={anna.share}
+                files={anna.files}
+                deck={deck}
+                disabled={
+                  dirty ||
+                  !!busy ||
+                  !projects.online ||
+                  deck.slides.some((s) => s.status !== 'ready')
+                }
+              />
+            )}
+            {anna?.agent && deck.mode === 'anna' && (
+              <Copilot
+                agent={anna.agent}
+                deck={deck}
+                id={slide.id}
+                disabled={
+                  !!busy ||
+                  dirty ||
+                  !projects.online ||
+                  balance === 0 ||
+                  !!proposal
+                }
+                apply={(next) => {
+                  if (current.current !== deck || lock.current || dirty) return
+                  history.current.accept({ deck, id: slide.id }, next)
+                  setActive(next.deck.slides.findIndex((s) => s.id === next.id))
+                  commit(next.deck)
+                }}
+              />
             )}
             <div className="workbench">
               <nav className="pages" aria-label="页面列表">

@@ -1,9 +1,19 @@
 import { z } from 'zod'
 
 const title = z.string().trim().min(1).max(120)
-export const layout = z.enum(['cover', 'points', 'columns', 'chart', 'closing'])
+export const layout = z.enum([
+  'cover',
+  'points',
+  'columns',
+  'chart',
+  'closing',
+  'metric',
+  'picture',
+])
 export const layouts = {
   cover: '封面',
+  metric: '大数字',
+  picture: '图文',
   points: '要点',
   columns: '双栏',
   chart: '柱状图',
@@ -34,6 +44,17 @@ export const slideSchema = outlineItem.extend({
   revision: z.number().int().nonnegative(),
   ...bodySchema.shape,
   chart: chartSchema.optional(),
+  metric: z.string().max(32).optional(),
+  picture: z
+    .object({
+      data: z
+        .string()
+        .max(260000)
+        .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/),
+      width: z.number().int().positive().max(1440),
+      height: z.number().int().positive().max(1440),
+    })
+    .optional(),
   status: z.enum(['pending', 'ready', 'failed']),
   error: z.string().optional(),
 })
@@ -50,7 +71,7 @@ export const deckSchema = z
     id: z.string().min(1),
     revision: z.number().int().nonnegative(),
     brief: briefSchema,
-    theme: z.enum(['paper', 'night']),
+    theme: z.enum(['paper', 'night', 'berry']),
     slides: z.array(slideSchema).min(1).max(10),
     mode: z.enum(['sample', 'fixture', 'anna']),
   })

@@ -71,7 +71,9 @@ export class History {
   past: Selection[] = []
   future: Selection[] = []
   perform(before: Selection, action: Change) {
-    const next = change(before, action)
+    return this.accept(before, change(before, action))
+  }
+  accept(before: Selection, next: Selection) {
     this.past = [...this.past.slice(-39), before]
     this.future = []
     return next
