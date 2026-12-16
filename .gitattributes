@@ -1,0 +1,4 @@
+# Vite preserves the final newline in the entry document.
+index.html text eol=lf
+*.pptx binary
+*.jpg binary
