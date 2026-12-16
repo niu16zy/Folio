@@ -6,6 +6,17 @@ export const palette = {
   mint: '#AFBFA8',
   line: '#D9D1BD',
 }
+export const themes = {
+  paper: palette,
+  night: {
+    paper: '#15263B',
+    ink: '#F4F6FC',
+    orange: '#FFAD6C',
+    mint: '#416480',
+    line: '#627B94',
+  },
+}
+export type Theme = keyof typeof themes
 type Region = { x: number; y: number; w: number; h: number }
 type Shape = Region & {
   kind: 'rect' | 'ellipse'
@@ -26,8 +37,9 @@ export function scene(
   page: number,
   total: number,
   audience: string,
+  theme: Theme = 'paper',
 ): Element[] {
-  const { ink, mint, orange, line } = palette
+  const { ink, mint, orange, line } = themes[theme]
   const elements: Element[] = []
   function rect(x: number, y: number, w: number, h: number, color: string) {
     elements.push({ kind: 'rect', x, y, w, h, color })
@@ -42,6 +54,12 @@ export function scene(
     color = ink,
     bold = false,
   ) {
+    const units = Array.from(value).reduce(
+      (n, c) => n + (/[ -~]/.test(c) ? 0.59 : 1),
+      0,
+    )
+    while (size > 18 && Math.ceil((units * size) / w) * 1.24 * size > h)
+      size -= 1
     elements.push({ kind: 'text', x, y, w, h, value, size, color, bold })
   }
   function circle(x: number, y: number, d: number, color: string) {
@@ -91,6 +109,31 @@ export function scene(
         data: slide.chart,
       })
       text(66, 597, 1148, 40, '来源 · ' + slide.chart.source, 20)
+    } else if (slide.layout === 'columns') {
+      const midpoint = Math.ceil(slide.bullets.length / 2)
+      rect(638, 336, 2, 258, line)
+      slide.bullets.forEach((b, i) => {
+        const x = i < midpoint ? 66 : 678
+        const y = 338 + (i % midpoint) * 92
+        rect(x, y + 8, 8, 25, orange)
+        text(x + 26, y, 505, 84, b, 28)
+      })
+    } else if (slide.layout === 'closing') {
+      rect(66, 330, 110, 7, orange)
+      slide.bullets.forEach((b, i) => {
+        const row = 260 / slide.bullets.length
+        text(
+          66,
+          360 + row * i,
+          65,
+          row,
+          String(i + 1).padStart(2, '0'),
+          29,
+          orange,
+          true,
+        )
+        text(145, 360 + row * i, 1060, row, b, 32, ink, true)
+      })
     } else {
       const items = slide.bullets.length
         ? slide.bullets
@@ -120,4 +163,35 @@ export function scene(
     20,
   )
   return elements
+}
+export function warnings(slide: Slide, audience: string) {
+  const result: string[] = []
+  if (slide.layout === 'chart' && !slide.chart)
+    result.push('请核实来源、数值与单位后填入图表')
+  if (
+    slide.layout === 'chart' &&
+    slide.chart?.labels.some(
+      (l) => l.length * 20 > 1050 / slide.chart!.labels.length,
+    )
+  )
+    result.push('图表标签过长')
+  for (const item of scene(slide, 1, 1, audience)) {
+    if (item.kind !== 'text') continue
+    const lines = item.value
+      .split('\n')
+      .reduce(
+        (sum, line) =>
+          sum +
+          Math.max(
+            1,
+            Math.ceil((Array.from(line).length * item.size) / item.w),
+          ),
+        0,
+      )
+    if (lines * item.size * 1.2 > item.h + 1) {
+      result.push('文字可能超出画布，请缩短或拆页')
+      break
+    }
+  }
+  return result
 }

@@ -1,9 +1,10 @@
 import pptxgen from 'pptxgenjs'
-import { palette, scene } from './scene'
+import { themes, scene } from './scene'
 import { deckSchema, type Deck } from './domain'
 const hex = (s: string) => s.slice(1)
 export function presentation(deck: Deck) {
   deckSchema.parse(deck)
+  const palette = themes[deck.theme]
   const pptx = new pptxgen()
   pptx.layout = 'LAYOUT_WIDE'
   pptx.author = 'Folio'
@@ -20,6 +21,7 @@ export function presentation(deck: Deck) {
       index + 1,
       deck.slides.length,
       deck.brief.audience,
+      deck.theme,
     )) {
       const box = { x: e.x / 96, y: e.y / 96, w: e.w / 96, h: e.h / 96 }
       if (e.kind === 'text') {
@@ -55,7 +57,14 @@ export function presentation(deck: Deck) {
             showTitle: false,
             valAxisLabelFontSize: 10,
             dataLabelPosition: 'outEnd',
-            dataLabelFormatCode: '0"' + e.data.unit + '"',
+            catAxisLabelColor: hex(palette.ink),
+            valAxisLabelColor: hex(palette.ink),
+            dataLabelColor: hex(palette.ink),
+            dataLabelFormatCode:
+              (e.data.values.some((v) => !Number.isInteger(v)) ? '0.00' : '0') +
+              '"' +
+              e.data.unit.replace(/"/g, '') +
+              '"',
           },
         )
       } else {

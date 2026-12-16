@@ -16,7 +16,8 @@ test('M1-02: PPTX contains chart, workbook, notes and slide parts', async () => 
     'ppt/embeddings/',
     '.xlsx',
     'ppt/notesSlides/notesSlide2.xml',
-  ]) assert.ok(file.includes(part), part)
+  ])
+    assert.ok(file.includes(part), part)
 })
 
 test('M1-03: validate slide IDs, required titles, layouts, finite and paired chart data', () => {

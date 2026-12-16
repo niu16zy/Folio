@@ -1,24 +1,27 @@
 import React from 'react'
-import { scene, palette } from './scene'
+import { scene, themes, type Theme } from './scene'
 import type { Slide } from './domain'
 export function Canvas({
   slide,
   page,
   total,
   audience,
+  theme = 'paper',
 }: {
   slide: Slide
   page: number
   total: number
   audience: string
+  theme?: Theme
 }) {
   return (
     <div
       className="canvas"
+      style={{ background: themes[theme].paper, color: themes[theme].ink }}
       role="img"
       aria-label={slide.title + '，第 ' + page + ' 页'}
     >
-      {scene(slide, page, total, audience).map((e, i) => {
+      {scene(slide, page, total, audience, theme).map((e, i) => {
         const style: React.CSSProperties = {
           left: e.x / 12.8 + '%',
           top: e.y / 7.2 + '%',
@@ -54,7 +57,7 @@ export function Canvas({
                       height:
                         Math.max(1, (Math.abs(e.data.values[k]) / max) * 72) +
                         '%',
-                      background: palette.orange,
+                      background: themes[theme].orange,
                     }}
                   />
                   <span>{l}</span>

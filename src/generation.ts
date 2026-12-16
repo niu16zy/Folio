@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  inputExcerpt,
   outlineItem,
   bodySchema,
   skeleton,
@@ -29,15 +30,22 @@ export type Model = {
   capabilities?: { maxOutputTokens?: number }
 }
 export type Anna = {
+  storage?: import('./projects').StorageAPI
   llm: {
-    catalog(req: { serviceType: 'text' }): Promise<{ models: Model[] }>
+    catalog(req: {
+      serviceType: 'text'
+    }): Promise<{ models: Model[]; quota?: { remainingCU?: number | null } }>
     complete(req: Request): Promise<Result>
     stream(req: Request): AsyncIterable<Frame>
   }
 }
+export function quotaText(value: number | null) {
+  if (value === null || !Number.isFinite(value)) return '余额未知'
+  return (value <= 1 ? '余额偏低 · ' : '') + Number(value.toFixed(3)) + ' CU'
+}
 export function eligibleModels(models: Model[]) {
   const price = (m: Model) => m.pricing?.costMultiplier ?? Infinity
-  return models
+  return (models ?? [])
     .filter(
       (m) => m.modelName && (m.capabilities?.maxOutputTokens ?? 2048) >= 1200,
     )
@@ -173,8 +181,8 @@ export function createEngine(anna: Anna | null, model: string, meter: Meter) {
           anna.llm.complete(
             request(
               model,
-              '返回 {"slides":[{"title":"短标题","claim":"一句话主张","layout":"cover|points|chart"}]}。页数等于 count。首页封面，图表只用于有来源的逐周自提订单。',
-              b,
+              '返回 {"slides":[{"title":"短标题","claim":"一句话主张","layout":"cover|points|columns|chart|closing"}]}。页数等于 count。首页封面，图表只用于有来源的逐周自提订单。',
+              { ...b, source: inputExcerpt(b.source) },
               Math.min(2300, 200 + b.count * 180),
             ),
           ),
@@ -187,14 +195,52 @@ export function createEngine(anna: Anna | null, model: string, meter: Meter) {
           .parse(json(r.content?.text ?? '')).slides
       })
     },
+    rewrite(s: Slide, instruction: string) {
+      if (!instruction.trim()) throw Error('请先输入改稿要求')
+      return measured('改写 · ' + s.title, async (record) => {
+        if (!anna)
+          return {
+            title: s.title,
+            claim: '下一轮工作安排',
+            bullets: ['核对订单明细', '补充门店履约记录', '评估下一轮投入'],
+            notes: '演练示例，按三项行动推进。',
+          }
+        const result = await deadline(
+          anna.llm.complete(
+            request(
+              model,
+              '按 instruction 改写当前页。保留数字事实，返回 {"title":"标题","claim":"主张","bullets":["要点"],"notes":"备注"}，只修改要求涉及的内容。',
+              {
+                instruction,
+                page: {
+                  title: s.title,
+                  claim: s.claim,
+                  bullets: s.bullets,
+                  notes: s.notes,
+                  chart: s.chart,
+                  layout: s.layout,
+                },
+              },
+              1100,
+            ),
+          ),
+          120000,
+        )
+        record(result)
+        stopCheck(result.stopReason)
+        return outlineItem
+          .omit({ layout: true })
+          .extend(bodySchema.shape)
+          .parse(json(result.content?.text ?? ''))
+      })
+    },
     body(b: Brief, s: Slide, progress: (n: number) => void) {
       return measured(s.title, async (record) => {
         if (!anna) {
           const result = JSON.stringify({
-            bullets:
-              s.layout === 'points'
-                ? ['核对试点期间的履约记录', '与区域运营经理确认下一轮投入']
-                : [],
+            bullets: ['points', 'columns', 'closing'].includes(s.layout)
+              ? ['核对试点期间的履约记录', '与区域运营经理确认下一轮投入']
+              : [],
             notes: '演练内容。' + s.claim,
           })
           async function* fixture() {
@@ -207,14 +253,14 @@ export function createEngine(anna: Anna | null, model: string, meter: Meter) {
           topic: b.topic,
           audience: b.audience,
           goal: b.goal,
-          source: b.source,
+          source: inputExcerpt(b.source),
           page: { title: s.title, claim: s.claim, layout: s.layout },
         }
         return readBody(
           anna.llm.stream(
             request(
               model,
-              '返回 {"bullets":["要点"],"notes":"讲者备注"}。要点页写 2–3 条具体短句，封面和图表页可返回空数组。每条限 45 个汉字。',
+              '返回 {"bullets":["要点"],"notes":"讲者备注"}。双栏、结尾和要点页写 2–3 条具体短句，封面和图表页可返回空数组。每条限 45 个汉字。',
               data,
               1000,
             ),

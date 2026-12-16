@@ -624,3 +624,115 @@ textarea {
     padding: 18px;
   }
 }
+.editor-actions,
+.edit-head .tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.editor-actions {
+  margin-bottom: 16px;
+}
+.editor-actions label {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  margin-right: auto;
+}
+.editor-actions select {
+  width: auto;
+}
+.workbench aside,
+.inspector fieldset,
+.inspector label,
+.inspector,
+.bar-column {
+  min-width: 0;
+}
+.inspector fieldset {
+  padding: 10px;
+  border: 1px solid #d4d8cd;
+  border-radius: 5px;
+  margin: 0;
+}
+.inspector fieldset label {
+  margin-top: 8px;
+}
+.chart-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 5px;
+}
+.chart-row input {
+  padding: 6px;
+}
+.rewrite {
+  margin-top: 12px;
+}
+.notice {
+  background: #fff5e2;
+  border: 1px solid #ead2ad;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 12px 0;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.proposal .field-row {
+  margin: 10px 0;
+}
+.proposal .field-row > div {
+  padding: 12px;
+  background: #fffefa;
+  border-radius: 6px;
+  min-width: 0;
+}
+.proposal button {
+  margin-right: 10px;
+}
+.bar-column span {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.pages {
+  max-height: 76vh;
+  overflow: auto;
+}
+@media (min-width: 951px) {
+  .surface {
+    position: sticky;
+    top: 15px;
+  }
+  .workbench {
+    grid-template-columns: minmax(130px, 0.65fr) minmax(300px, 3fr) minmax(
+        260px,
+        1.1fr
+      );
+  }
+}
+@media (max-width: 950px) {
+  .workbench aside {
+    grid-column: 2;
+    width: 100%;
+  }
+  .workbench .pages {
+    grid-row: 1/3;
+  }
+}
+@media (max-width: 650px) {
+  .workbench aside {
+    width: 100%;
+  }
+  .editor-actions label {
+    width: 100%;
+  }
+  .editor-actions button {
+    padding: 7px;
+  }
+  .inspector label {
+    font-size: 14px;
+  }
+}

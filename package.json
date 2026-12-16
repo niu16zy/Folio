@@ -1,6 +1,6 @@
 {
   "name": "folio-deckcraft",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -21,9 +21,12 @@
   "devDependencies": {
     "@anna-ai/cli": "0.1.76",
     "@playwright/test": "1.66.0",
+    "@testing-library/react": "16.3.3",
+    "@types/jsdom": "21.1.7",
     "@types/node": "22.20.8",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "jsdom": "26.1.0",
     "node": "22.24.0",
     "tsx": "4.23.16",
     "typescript": "5.9.3",
