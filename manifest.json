@@ -1,0 +1,23 @@
+{
+  "schema": 4,
+  "required_executas": [],
+  "ui": {
+    "bundle": {
+      "entry": "index.html"
+    },
+    "views": [
+      {
+        "name": "main",
+        "title": "Folio",
+        "default": true,
+        "default_size": {
+          "w": 1200,
+          "h": 800
+        }
+      }
+    ],
+    "browser_permissions": [
+      "fullscreen"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Folio",
+  "slug": "deckcraft",
+  "version": "0.1.0",
+  "tagline": "从项目笔记到可编辑的中文汇报",
+  "description": "在 Anna 中梳理大纲、逐页生成项目汇报，并导出带原生文字、备注和图表的 PowerPoint 文件。",
+  "category": "productivity"
+}

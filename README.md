@@ -1,0 +1,37 @@
+# Folio
+
+Folio 把项目笔记整理成可编辑的中文汇报。在 Anna 中生成大纲，调整标题、版式和顺序后，再逐页生成正文。可编辑文字和讲者备注、撤销、播放，并下载含原生图表的 16:9 PPTX。
+
+## 体验
+
+在 [Anna staging 开发者控制台](https://staging.anna.partners/developer?app=371&tab=versions) 的 Versions 页点击 **Install draft**，然后从 Anna 桌面打开开发者 `@niu-dev` 的 `deckcraft`。开发者工作稿供本账号测试。
+
+- **免费体验**　点击「打开示例」，修改标题后点「应用编辑」。播放时可用方向键翻页、Esc 退出。导出后在 PowerPoint 中修改文字或进入柱状图的「编辑数据」。
+- **真实生成**　点击「新建简报 → 填入试点素材」，确认 3 页，选择 Anna AI 和文本模型。点击「生成大纲」，审核后点「确认并生成正文」。每页单独请求，失败会暂停，已完成页可继续使用。「重试本页」发起一次新请求。
+- **离线演练**　选择「本地演练 · 免费」。演练使用固定生成逻辑。最近项目保存当前窗口可用的一份本地草稿。浏览器禁止存储时会提示「仅保存在当前窗口」。
+- 模块一支持封面、要点和柱状图。图表提取支持「第1周自提订单12单」这类带标签、数量和单位的记录。其他格式的图表显示待核实。
+
+## 本地开发
+
+使用 Node 22+、npm 和 uv。在本目录执行以下命令。依赖锁包含项目使用的 Node 和 Anna CLI 版本。
+
+```sh
+npm ci
+npm run dev
+```
+
+```sh
+npm test
+npm run test:e2e
+npm run build
+npm run validate
+npx anna-app doctor
+npx anna-app dev --no-llm
+```
+
+浏览器测试默认使用已安装的 Edge，可将 `FOLIO_BROWSER_CHANNEL` 设为 Playwright 支持且本机已安装的 Chromium 渠道。测试从本机启动 Vite，模拟 Anna 的握手、调用与流响应。只有在 staging 选择 Anna AI 并发起生成时才运行真实模型。
+
+## 模块一验收
+
+[逐项记录](evidence/M1.md) · [免费样例](evidence/staging-sample.pptx) · [三页真测产物](evidence/staging-real.pptx)
+

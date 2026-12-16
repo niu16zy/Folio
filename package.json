@@ -1,0 +1,35 @@
+{
+  "name": "folio-deckcraft",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "test": "tsx --test tests/*.test.ts",
+    "validate": "anna-app validate",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@anna-ai/app-runtime": "0.34.0",
+    "lucide-react": "1.93.0",
+    "pptxgenjs": "4.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@anna-ai/cli": "0.1.76",
+    "@playwright/test": "1.66.0",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "node": "22.24.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  },
+  "overrides": {
+    "image-size": "2.4.0"
+  }
+}
