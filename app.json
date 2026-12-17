@@ -2,7 +2,16 @@
   "name": "Folio",
   "slug": "deckcraft",
   "version": "0.4.0",
-  "tagline": "从项目笔记到可编辑的中文汇报",
-  "description": "在 Anna 中梳理大纲、逐页生成项目汇报，并导出带原生文字、备注和图表的 PowerPoint 文件。",
-  "category": "productivity"
+  "category": "productivity",
+  "tagline": "用 Anna AI 把项目笔记变成中文 PPT，导出后还能在 PowerPoint 里改文字和图表。",
+  "description": "周会前，把零散的项目笔记交给 Folio。写下听众是谁、希望他们做什么决定，Anna AI 就会起草一份 3–10 页的中文简报大纲。你可以先调整每页要讲的结论和顺序，再逐页生成正文与讲者备注。\n\n只想改一页？选中它，试着说“把建议改成三条具体行动”。先看改稿预览，满意后再应用，也能随时撤销。遇到关键数据，可以用大数字突出结果，或用柱状图展示趋势。\n\n会上直接播放，会后按需交付。导出 16:9 PPTX，协作者可以在 PowerPoint 里修改文字和图表数据。也可以分享只读快照，保留原链接更新内容，或随时撤回。快照不附带原始笔记和讲者备注。\n\n第一次使用，点击「打开示例」体验六页门店复盘，试着修改第 4 页的订单数据。示例、本地演练和导出不消耗模型额度，AI 功能按 Anna 实际用量计费。",
+  "logo_file": "docs/gallery/logo.png",
+  "cover_url": "https://raw.githubusercontent.com/niu16zy/Folio/main/docs/gallery/banner.png",
+  "homepage_url": "https://github.com/niu16zy/Folio",
+  "support_url": "https://github.com/niu16zy/Folio/issues",
+  "screenshots": [
+    "docs/gallery/cover.png",
+    "docs/gallery/chart.png",
+    "docs/gallery/metric.png"
+  ]
 }
